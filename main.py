@@ -260,10 +260,29 @@ def run_tournament():
 
 # Round Robin 
 def round_robin():
-    members = csv_to_dictionary("members data.csv")
-    players = []
-    for member_id in members: 
-        players.append(member_id)
+    leagues = csv_to_dictionary("league data.csv")    # Loads data from the league
+
+    # Checks if there are any leagues 
+    if not leagues:
+        print("No leagues available")
+        return
+
+    # Selects the league
+    available_leagues = list(leagues.keys())
+    league_id = input_with_options("Select League ID: ", available_leagues)
+    
+    # Gets the players from the league that we selected 
+    selected_league = leagues[league_id]
+    players_ids = selected_league["Players"]   # Gets ids in a string 
+    players = players_ids.split(";")    # Converts string into list
+
+    # Changes the IDs into integers
+    for i in range(len(players)):
+        players[i] = int(players[i])
+        
+    # Add a BYE if the number of players is odd
+    if len(players) % 2 != 0:
+        players.append(None)
         
     print(players)
 
