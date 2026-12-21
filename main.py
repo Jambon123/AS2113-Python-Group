@@ -160,6 +160,15 @@ def run_tournament():
     tournaments = csv_to_dictionary("tournament data.csv")
     print("Tournament")
 
+# Round Robin 
+def round_robin():
+    members = csv_to_dictionary("members data.csv")
+    players = []
+    for member_id in members: 
+        players.append(member_id)
+        
+    print(players)
+
 # Final Round
 
 # Analysis
@@ -179,7 +188,8 @@ menu("MAIN MENU", {
     "Leagues": {
         "Add League": add_league},
     "Tournament": {
-        "Run Tournament": run_tournament},
+        "Run Tournament": run_tournament,
+        "Round Robin": round_robin},
     "Historic Data": {
         "See Histories": view_histories}},
     top_level=True)
