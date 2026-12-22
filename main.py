@@ -283,8 +283,37 @@ def round_robin():
     # Add a BYE if the number of players is odd
     if len(players) % 2 != 0:
         players.append(None)
+
+    # Gets the number of rounds
+    number_of_rounds = len(players) - 1
+    # Gets the number of pairs per round
+    pairs_per_round = len(players) // 2
+
+    # Generates each round
+    for round_number in range(1, number_of_rounds + 1):
+        print("\nRound", round_number)
+    
+        # Generates pairs of players for the matches
+        for i in range(pairs_per_round):
+            player_1 = players[i]
+            player_2 = players[-1 - i]   # We use -1 so it grabs the last player in the list
+
+            if player_1 is None:
+                print(player_2, "has a BYE week")
+
+            elif player_2 is None:
+                print(player_1, "has a BYE week")
+
+            else:
+                print(player_1, "vs", player_2)
         
-    print(players)
+            # pop() removes the last player from the list and returns their ID
+            # We store this ID in a variable so we can use it in the next step
+            last_player = players.pop()
+
+            # insert() places the last player at index 1 (second position)
+            # This moves the remaining players one position to the right, keeping the first player fixed and creating new matches for the next round
+            players.insert(1, last_player)
 
 # Final Round
 
