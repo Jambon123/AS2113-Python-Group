@@ -258,6 +258,26 @@ def run_tournament():
     tournaments = csv_to_dictionary("tournament data.csv")
     print("Tournament")
 
+    # Loading the leagues and tournaments data 
+    leagues = csv_to_dictionary("league data.csv")
+    tournaments = csv_to_dictionary("tournament data.csv")
+
+    # Checking if there are any leagues 
+    if not leagues:
+        print("There are no leagues")
+        return
+
+    # Selecting a valid league 
+    valid_league = False
+
+    while valid_league == False 
+        league_id = int(input("Enter a league id")
+
+        if league_id not in leagues:
+            print("League ID doesnt exist.")
+         
+
+
 def valdiate_scores():
     valid_score = False  #Starts at False because we haven't checked it 
     # info for the inputs 
