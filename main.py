@@ -266,17 +266,25 @@ def run_tournament():
     if not leagues:
         print("There are no leagues")
         return
-
     # Selecting a valid league 
     valid_league = False
 
+    # Displaying the available leagues
+    print("\nAvailable Leagues")
+    for league_id in leagues:
+        if leagues[league_id]["Status"] == "Active":
+            print(league_id, "-", leagues[league_id]["Name"])
+
     while valid_league == False 
-        league_id = int(input("Enter a league id")
+        league_id = int(input("Enter a league ID")
 
         if league_id not in leagues:
-            print("League ID doesnt exist.")
-         
-
+            print("League ID doesnt exist")
+        elif leagues[league_id]["Status"] != "Active":         # If the league ID exists but the league is not active
+            print("This league is not active")
+        else:
+            print("League selected")
+            valid_league = True            
 
 def valdiate_scores():
     valid_score = False  #Starts at False because we haven't checked it 
@@ -309,7 +317,7 @@ def valdiate_scores():
             print("Player 2 won")
             valid_score = True
         else:
-            print("This scores are not valid, please try again. ")
+            print("This scores are not valid, please try again ")
     return score_1, score_2                                #Returns the scores after they are valid
 
 
