@@ -307,13 +307,13 @@ def round_robin():
             else:
                 print(player_1, "vs", player_2)
         
-            # pop() removes the last player from the list and returns their ID
-            # We store this ID in a variable so we can use it in the next step
-            last_player = players.pop()
+        # pop() removes the last player from the list and returns their ID
+        # We store this ID in a variable so we can use it in the next step
+        last_player = players.pop()
 
-            # insert() places the last player at index 1 (second position)
-            # This moves the remaining players one position to the right, keeping the first player fixed and creating new matches for the next round
-            players.insert(1, last_player)
+        # insert() places the last player at index 1 (second position)
+        # This moves the remaining players one position to the right, keeping the first player fixed and creating new matches for the next round
+        players.insert(1, last_player)
 
 # Final Round
 
