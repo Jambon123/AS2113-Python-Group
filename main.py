@@ -258,6 +258,43 @@ def run_tournament():
     tournaments = csv_to_dictionary("tournament data.csv")
     print("Tournament")
 
+def valdiate_scores():
+    valid_score = False  #Starts at False because we haven't checked it 
+    # info for the inputs 
+    print("Please enter whole number from 0 and 30. ")
+    
+    # Entering scores
+    while valid_score == False:
+        score_1 = int(input("Enter score of Player 1: "))
+        score_2 = int(input("Enter score of Player 2: "))
+
+        # Validation of the scores
+        if score_1 < 0 or score_2 < 0:
+            print("Please enter a valid score")
+        elif score_1 > 30 or score_2 > 30:
+            print("Scores cant be over 30")
+        elif score_1 == 30 and score_2 == 30:
+            print("The game ended in a tie")
+            valid_score = True
+        elif score_1 == 21 and score_2 <= 19:         # normal win 21 vs 19 (or less)
+            print("Player 1 won")
+            valid_score = True
+        elif score_1 <= 19 and score_2 == 21:         # normal win 19 (or less) vs 21
+            print("Player 2 won")
+            valid_score = True
+        elif score_1 > 21 and score_1 - score_2 == 2:        # Checks if player 1 won in overtime
+            print("Player 1 won")
+            valid_score = True
+        elif score_2 > 21 and score_2 - score_1 == 2:        # Checks if player 2 won in overtime
+            print("Player 2 won")
+            valid_score = True
+        else:
+            print("This scores are not valid, please try again. ")
+    return score_1, score_2                                #Returns the scores after they are valid
+
+
+        
+
 # Round Robin 
 def round_robin():
     leagues = csv_to_dictionary("league data.csv")    # Loads data from the league
@@ -300,10 +337,8 @@ def round_robin():
 
             if player_1 is None:
                 print(player_2, "has a BYE week")
-
             elif player_2 is None:
                 print(player_1, "has a BYE week")
-
             else:
                 print(player_1, "vs", player_2)
         
