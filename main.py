@@ -275,7 +275,7 @@ def run_tournament():
         if leagues[league_id]["Status"] == "Active":
             print(league_id, "-", leagues[league_id]["Name"])
 
-    while valid_league == False 
+    while valid_league == False:
         league_id = int(input("Enter a league ID"))
 
         if league_id not in leagues:
