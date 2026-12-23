@@ -518,6 +518,7 @@ def run_tournament():
     # Loading the leagues and tournaments data 
     leagues = csv_to_dictionary("league data.csv")
     tournaments = csv_to_dictionary("tournament data.csv")
+    members = cvs_to_dictionary("membership data.csv")
 
     # Checking if there are any leagues 
     if not leagues:
@@ -541,9 +542,39 @@ def run_tournament():
             print("This league is not active")
         else:
             print("League selected")
-            valid_league = True            
+            valid_league = True      
+    # Grabs players from the league that got selected
+    selected_league = leagues[league_id]        # Get the league selected by the user
+    players_ids = selected_league["Players"]      # Get the players IDs as a string
+    players = players_ids.split(";")             # Separate the IDs using ; to make a list
 
-def valdiate_scores():
+    # Change player IDs into integers
+    for i in range(len(players)):                 # Go through each position in the list
+        players[i] = int(players[i])          
+
+    # Generate fixtures
+    fixtures = make_fixtures(players)              # Generate and store all rounds and matches
+
+    # Select the first round
+    round_number = 1                         
+    current_round = fixtures[round_number - 1]     # Get the matches from the selected round
+
+    # Shows matches of the current round
+    i = 0                                    
+    while i < len(current_round):              # Continue until all matches are displayed
+        player_1 = current_round[i][0]         
+        player_2 = current_round[i][1]     
+
+        # Name of each player using ID
+        name_1 = members[player_1]["First Name"] + " " + members[player_1]["Surname"]
+        name_2 = members[player_2]["First Name"] + " " + members[player_2]["Surname"]
+
+        print(name_1, "vs", name_2)      # Showing the matches
+
+        i = i + 1                       # Move to the next match
+
+
+def validate_scores():
     valid_score = False  #Starts at False because we haven't checked it 
     # info for the inputs 
     print("Please enter whole number from 0 and 30. ")
