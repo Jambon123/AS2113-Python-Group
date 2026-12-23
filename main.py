@@ -616,6 +616,8 @@ def run_tournament():
     headers = csv_headers("tournament data.csv")
     # Save the results into the csv
     dictionary_to_csv("tournament data.csv", tournaments, headers)
+    # Table after completing the round
+    league_table(players, tournaments, league_id)
 
 # Validation of scores
 def validate_scores():
@@ -654,12 +656,80 @@ def validate_scores():
 
 # League table 
 def league_table(players, tournaments, league_id):        
-    table = {}  # Place to store players stats
+    table = {}           # Place to store players stats
 
+    i = 0         # Start with the first player
 
+    # Create a record for each player in the league
+    while i < len(players):
+        player_id = players[i]       # Current players ID
 
+        # Set all the players stats to zero
+        table[player_id] = {
+            "Wins": 0,          
+            "Draws": 0,        
+            "Losses": 0,        
+            "Scored": 0,        
+            "Conceded": 0,      
+            "Difference": 0,    
+            "Points": 0}
 
+        i = i + 1              # Next player
+    
+    # Registered match IDs
+    match_ids = list(tournaments.keys())
 
+    i = 0             # Match 1
+    # Go through all the registered matches
+    while i < len(match_ids):
+        match_id = match_ids[i]          # Current match ID
+        match = tournaments[match_id]    # Match info
+
+        # Checking if match belongs to selected league
+        if int(match["League ID"]) == league_id:
+            player_1 = int(match["Player 1"])  # Get Player 1 ID
+            player_2 = int(match["Player 2"])  # Get Player 2 ID
+            score_1 = int(match["Score 1"])    # Get Player 1 score
+            score_2 = int(match["Score 2"])    # Get Player 2 score
+            # Points scored and conceded - > Player 1
+            table[player_1]["Scored"] += score_1
+            table[player_1]["Conceded"] += score_2
+            # Points scored and conceded -> Player 2
+            table[player_2]["Scored"] += score_2
+            table[player_2]["Conceded"] += score_1
+
+            # Player 1 won the match
+            if score_1 > score_2:
+                table[player_1]["Wins"] += 1
+                table[player_2]["Losses"] += 1
+                table[player_1]["Points"] += 2
+            # Player 2 won the match
+            elif score_2 > score_1:
+                table[player_2]["Wins"] += 1
+                table[player_1]["Losses"] += 1
+                table[player_2]["Points"] += 2
+            # Ended in a draw
+            else:
+                table[player_1]["Draws"] += 1
+                table[player_2]["Draws"] += 1
+                table[player_1]["Points"] += 1
+                table[player_2]["Points"] += 1
+                
+        i = i + 1  # Move to the next match
+
+    # Point difference
+    i = 0
+    while i < len(players):
+        player_id = players[i]              # Getting players ID
+        scored = table[player_id]["Scored"]        
+        conceded = table[player_id]["Conceded"]    
+        table[player_id]["Difference"] = scored - conceded
+
+        i = i + 1  # Move to the next player
+
+    # Showing stats of each player
+    for player_id in table:
+        print(player_id, table[player_id])
 
 
 # Final Round
