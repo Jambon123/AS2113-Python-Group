@@ -512,13 +512,12 @@ def view_fixtures():
 
 # Running the league
 def run_tournament():
-    tournaments = csv_to_dictionary("tournament data.csv")
     print("Tournament")
 
     # Loading the leagues and tournaments data 
     leagues = csv_to_dictionary("league data.csv")
     tournaments = csv_to_dictionary("tournament data.csv")
-    members = cvs_to_dictionary("membership data.csv")
+    members = csv_to_dictionary("membership data.csv")
 
     # Checking if there are any leagues 
     if not leagues:
@@ -556,9 +555,36 @@ def run_tournament():
     fixtures = make_fixtures(players)              # Generate and store all rounds and matches
 
     # Select the first round
-    round_number = 1                         
+    round_number = 1 
+
+    # Get match IDs from tournament data
+    match_ids = list(tournaments.keys())
+
+    i = 0
+
+    # Check all the matches that have already been played
+    while i < len(match_ids):
+        match_id = match_ids[i]          # Get the match ID
+        match = tournaments[match_id]    # Get the match information
+
+        # Check if the match belongs to the selected league
+        if int(match["League ID"]) == league_id:
+
+            # Check if this round has already been played
+            if int(match["Round"]) >= round_number:
+                round_number = int(match["Round"]) + 1
+
+        i = i + 1  # Move to the next registered match
+
+    # Check if the league has finished
+    if round_number > len(fixtures):
+        print("All rounds have been completed")
+        return
+
     current_round = fixtures[round_number - 1]     # Get the matches from the selected round
 
+    print("Round", round_number)
+    
     # Shows matches of the current round
     i = 0                                    
     while i < len(current_round):              # Continue until all matches are displayed
@@ -591,7 +617,7 @@ def run_tournament():
     # Save the results into the csv
     dictionary_to_csv("tournament data.csv", tournaments, headers)
 
-
+# Validation of scores
 def validate_scores():
     valid_score = False  #Starts at False because we haven't checked it 
     # info for the inputs 
@@ -626,8 +652,15 @@ def validate_scores():
             print("This scores are not valid, please try again ")
     return score_1, score_2                                #Returns the scores after they are valid
 
+# League table 
+def league_table(players, tournaments, league_id):        
+    table = {}  # Place to store players stats
 
-        
+
+
+
+
+
 
 # Final Round
 
