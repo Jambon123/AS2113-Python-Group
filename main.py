@@ -586,6 +586,11 @@ def run_tournament():
         
         i = i + 1                       # Move to the next match
 
+    # Gets column names from the tournament csv
+    headers = csv_headers("tournament data.csv")
+    # Save the results into the csv
+    dictionary_to_csv("tournament data.csv", tournaments, headers)
+
 
 def validate_scores():
     valid_score = False  #Starts at False because we haven't checked it 
