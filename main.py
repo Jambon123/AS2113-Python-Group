@@ -136,7 +136,7 @@ def edit_member():
     # Permutates a member, asking for a single field to edit and allowing a clean input
     members = csv_to_dictionary("membership data.csv")
     member_id = input_with_options("Select member to edit: ", list(members.keys()))
-    field = select("Edit Field, None to exit:", ["First Name", "Surname", "Skill Level", "Credit"])
+    field = select("Edit Field", ["First Name", "Surname", "Skill Level", "Credit"])
     match field:
         case("First Name"): members[member_id]["First Name"] = input("Input new first name: ")
         case("Surname"): members[member_id]["Surname"] = input("Input new surname: ")
@@ -189,69 +189,326 @@ def search_members():
                 "-",members[member_id]["Skill Level"])
 
 # Creating the League
-def add_league():
-    # Creates a league with ID, Name, Fee, Skill, and Players, which handles validation and player input
-    leagues = csv_to_dictionary("league data.csv")
-    members = csv_to_dictionary("membership data.csv")  
 
-    league_id = max(leagues, default=0) + 1
+# The members and leagues dictionaries below come from csv_to_dictionary(), so they use the CSV column names:
+#   members = {membership_number: {"First Name", "Surname", "Skill Level", "Credit", "League"}}  (values are text from the CSV)
+#   leagues = {league_id: {"Name", "Skill Level", "Entry Fee", "Players", "Status"}}  ("Players" is the member IDs joined by ";")
 
-    # Assure the league name isnt reused, while not necessarily a problem codewise this would be confusing for users
+# Gives each league level a number so levels can be compared, and leaves out Beginner and Club so they are always rejected.
+RANK = {"Improver": 1, "Intermediate": 2, "Advanced": 3}
+
+# The smallest and largest number of players the brief allows in a league.
+MIN_PLAYERS = 4
+MAX_PLAYERS = 10
+
+
+# Checks a player's skill against the league level by comparing their rank numbers.
+def skill_ok(player_skill, league_level):
+    """Return True if a player's skill is allowed in a league of this level."""
+    return player_skill in RANK and RANK[player_skill] <= RANK[league_level]
+
+
+# Asks for a unique league name, repeating until it is valid or the user cancels.
+def ask_league_name(leagues):
+    """Ask for a league name that isn't blank or already used. Returns None if cancelled."""
     while True:
-        name = input("League name: ").strip()
-        if name and name.lower() not in [league["Name"].lower() for league in leagues.values()]: break
-        print("League name must be unique")
-
-    skill = input_with_options("League skill level: ",["Improver", "Intermediate", "Advanced"])
-    fee = input_number_in_range("Entry fee: ")
-    player_count = int(input_number_in_range("Number of players: ", 10, 4))
-    players = []
-
-    # Asks for each player who will be in the league, assuring they are valid options
-    while len(players) < player_count:
-        member_id = input_with_options(
-            "Select Player " + str(len(players) + 1) + " ID: (0 to cancel): ",
-            list(members.keys()) + [0]
-        )
-
-        if member_id == 0: 
-            print("League creation cancelled")
-            return
-
-        member = members[member_id]
-
-        # Check that a selected player is allowed to join the league under all exempting criteria 
-        if member_id in players:
-            print("Player already selected")
-        elif member["Skill Level"] in ["Beginner", "Club"]:
-            print("Beginners and Club players cannot enter leagues")
-        elif skill_levels.index(member["Skill Level"]) > skill_levels.index(skill):
-            print("Player exceeds the league's skill level")
-        elif float(member["Credit"]) < fee:
-            print("Player has insufficient credit")
-        elif member["League"] == "Yes":
-            print("Player is already participating in a league")
+        # Reads the name and removes any accidental spaces.
+        name = input("League name (q to cancel): ").strip()
+        # Cancels the setup if the user typed q.
+        if name.lower() == "q":
+            return None
+        # Rejects a blank name, a name with a comma (it would break the CSV file) or one already in use, and otherwise accepts it.
+        if name == "":
+            print("The name can't be blank.")
+        elif "," in name:
+            print("The name can't contain a comma.")
+        elif name.lower() in [league["Name"].lower() for league in leagues.values()]:
+            print("A league with that name already exists. Please choose another.")
         else:
-            players.append(member_id)
-            print("Player successfully added")
+            return name
 
-    # Permutate each member to subtract costs and sets them to be in a league
-    for member_id in players:
-        members[member_id]["Credit"] = float(members[member_id]["Credit"]) - fee
-        members[member_id]["League"] = "Yes"
 
-    # Permutate league at id to the submitted information
+# Asks for the league's skill level, repeating until it is valid or the user cancels.
+def ask_league_level():
+    """Ask for the league's maximum skill level. Returns None if cancelled."""
+    while True:
+        level = input("League level (Improver/Intermediate/Advanced, q to cancel): ")
+        # Tidies the text so "advanced" and "ADVANCED" both match the names in RANK.
+        level = level.strip().capitalize()
+        # Cancels the setup if the user typed q (which capitalize() has turned into "Q").
+        if level == "Q":
+            return None
+        # Accepts the level if it is one of the three allowed ones.
+        if level in RANK:
+            return level
+        print("That isn't a valid level. Please try again.")
+
+
+# Asks for an entry fee above zero, repeating until it is valid or the user cancels.
+def ask_entry_fee():
+    """Ask for an entry fee above zero. Returns None if cancelled."""
+    while True:
+        answer = input("Entry fee in pounds (q to cancel): ").strip()
+        # Cancels the setup if the user typed q.
+        if answer.lower() == "q":
+            return None
+        # Turns the text into a number, and asks again if it isn't one.
+        try:
+            fee = float(answer)
+        except ValueError:
+            print("Please enter a number, for example 5 or 2.50.")
+            continue
+        # Rejects a fee of zero or less, and otherwise accepts it.
+        if fee <= 0:
+            print("The fee must be more than zero.")
+        else:
+            return fee
+
+
+# Asks for a whole number of players from 4 to 10, repeating until valid or cancelled.
+def ask_number_of_players():
+    """Ask for a whole number of players from 4 to 10. Returns None if cancelled."""
+    while True:
+        answer = input("Number of players (4-10, q to cancel): ").strip()
+        # Cancels the setup if the user typed q.
+        if answer.lower() == "q":
+            return None
+        # Accepts the answer only if it is a whole number within the allowed range.
+        if answer.isdigit() and MIN_PLAYERS <= int(answer) <= MAX_PLAYERS:
+            return int(answer)
+        print("Please enter a whole number from 4 to 10.")
+
+
+# Checks whether one member can join the league and returns the reason if they can't.
+def check_player(number, members, level, fee, already_chosen):
+    """Return None if the member can join, or a message explaining why not."""
+    # Rejects a number that isn't a member.
+    if number not in members:
+        return "No member with that number."
+    # Rejects a member who has already been picked for this league.
+    if number in already_chosen:
+        return "That member is already in this league."
+    member = members[number]
+    # Rejects a member who is already in a league, since they can only be in one.
+    if member["League"] == "Yes":
+        return "That member is already in another league."
+    # Rejects a member whose skill level isn't allowed in this league.
+    if not skill_ok(member["Skill Level"], level):
+        return "That member's skill level isn't allowed in this league."
+    # Rejects a member who can't afford the entry fee (credit is text in the CSV, so it is turned into a number first).
+    if float(member["Credit"]) < fee:
+        return "That member doesn't have enough credit (£" + format(float(member["Credit"]), ".2f") + ")."
+    return None
+
+
+# Counts how many members could join a league with this level and fee.
+def count_eligible(members, level, fee):
+    """Count the members who could join a league with this level and entry fee."""
+    count = 0
+    # Goes through every member and adds one for each who passes all the checks.
+    for number in members:
+        if check_player(number, members, level, fee, []) is None:
+            count += 1
+    return count
+
+
+# Asks for membership numbers until the league is full, without taking any money yet.
+def collect_players(members, level, fee, number_of_players):
+    """Return a list of membership numbers, or None if cancelled."""
+    chosen = []
+    # Keeps asking until the league has the right number of players.
+    while len(chosen) < number_of_players:
+        print("Player", len(chosen) + 1, "of", number_of_players)
+        answer = input("Membership number (q to cancel): ").strip()
+        # Cancels the setup if the user typed q.
+        if answer.lower() == "q":
+            return None
+        # Asks again if the answer isn't a whole number.
+        if not answer.isdigit():
+            print("Please enter a membership number.")
+            continue
+        number = int(answer)
+        problem = check_player(number, members, level, fee, chosen)
+        # Shows the reason if the member is rejected, and otherwise adds them to the league.
+        if problem is not None:
+            print(problem)
+        else:
+            chosen.append(number)
+            name = members[number]["First Name"] + " " + members[number]["Surname"]
+            print("Added", name)
+    return chosen
+
+
+# Builds a timetable where everyone plays everyone once, using the "circle method".
+def make_fixtures(players):
+    """Return a list of rounds; each round is a list of (player, player) matches.
+    Example for players [1, 10, 11, 16]:
+        [[(1, 16), (10, 11)], [(1, 11), (16, 10)], [(1, 10), (11, 16)]]"""
+    order = list(players)
+    # Adds a dummy player (None) if the number is odd, so whoever is paired with it sits out that round.
+    if len(order) % 2 == 1:
+        order.append(None)
+    n = len(order)
+    rounds = []
+    # Builds one round per pass, since n players need n - 1 rounds to all meet once.
+    for _ in range(n - 1):
+        matches = []
+        # Pairs the first player with the last, the second with the second last, and so on.
+        for i in range(n // 2):
+            first = order[i]
+            second = order[n - 1 - i]
+            # Skips the pairing that involves the dummy player.
+            if first is not None and second is not None:
+                matches.append((first, second))
+        rounds.append(matches)
+        # Keeps the first player fixed and rotates everyone else by one place for the next round.
+        order = [order[0]] + [order[-1]] + order[1:-1]
+    return rounds
+
+
+# Prints every round of a league's fixtures using the players' names.
+def show_fixtures(league_name, fixtures, members):
+    """Print every round of fixtures for a league, using the players' names."""
+    print("\nFixtures for", league_name)
+    # Goes through the rounds in order, numbering them from 1.
+    for round_number in range(len(fixtures)):
+        print("Round", round_number + 1)
+        # Looks up each pair's names and prints the match.
+        for first, second in fixtures[round_number]:
+            name1 = members[first]["First Name"] + " " + members[first]["Surname"]
+            name2 = members[second]["First Name"] + " " + members[second]["Surname"]
+            print("  ", name1, "v", name2)
+
+
+# Runs the whole league setup in memory and returns True if a league was created.
+def create_league(members, leagues):
+    """Set up a new league. Returns False and changes nothing if the user cancels."""
+    print("\n--- Create a new league ---")
+
+    # Asks for the league's name.
+    name = ask_league_name(leagues)
+    if name is None:
+        return False
+
+    # Asks for the level and fee, repeating until enough members qualify for a league.
+    while True:
+        level = ask_league_level()
+        if level is None:
+            return False
+        fee = ask_entry_fee()
+        if fee is None:
+            return False
+
+        eligible = count_eligible(members, level, fee)
+        # Moves on once there are enough eligible members, and otherwise explains the problem.
+        if eligible >= MIN_PLAYERS:
+            break
+        print("There aren't enough players to meet the criteria above.")
+        print("Only", eligible, "member(s) qualify, and a league needs at least", str(MIN_PLAYERS) + ".")
+        print("Please choose a different level or entry fee, or type q to cancel.\n")
+
+    # Asks for the number of players, repeating until it is no more than the eligible members.
+    while True:
+        number_of_players = ask_number_of_players()
+        if number_of_players is None:
+            return False
+        if number_of_players <= eligible:
+            break
+        print("There aren't enough players to meet the criteria above.")
+        print("Only", eligible, "member(s) qualify. Please choose a smaller number.")
+
+    # Asks for the players themselves, checking each one as they are entered.
+    players = collect_players(members, level, fee, number_of_players)
+    if players is None:
+        return False
+
+    # Shows the league details and the prize split so the user can review them.
+    pot = fee * len(players)
+    print("\nLeague:", name, "| Level:", level, "| Entry fee: £" + format(fee, ".2f"))
+    print("Players:")
+    for number in players:
+        print("  ", number, members[number]["First Name"], members[number]["Surname"])
+    print("Prize pot: £" + format(pot, ".2f"))
+    print("  1st place (50%): £" + format(pot * 0.50, ".2f"))
+    print("  2nd place (35%): £" + format(pot * 0.35, ".2f"))
+    print("  3rd place (15%): £" + format(pot * 0.15, ".2f"))
+
+    # Asks the user to confirm, and cancels without taking any money if they don't.
+    confirm = input("Create this league? (y/n): ").strip().lower()
+    if confirm != "y":
+        print("League cancelled. No fees have been taken.")
+        return False
+
+    # Takes the entry fee from each player's credit and marks them as being in a league.
+    print("\nEntry fees taken:")
+    for number in players:
+        old_credit = float(members[number]["Credit"])
+        members[number]["Credit"] = round(old_credit - fee, 2)
+        members[number]["League"] = "Yes"
+        print("  ", members[number]["First Name"], members[number]["Surname"],
+              "- credit £" + format(old_credit, ".2f"), "->", "£" + format(members[number]["Credit"], ".2f"),
+              "(now in league:", name + ")")
+
+    # Gives the league the next free ID and stores it in the same layout as the league CSV
+    # ("Players" is the member IDs joined by ";", and "Status" is "Active" until the league finishes).
+    league_id = max(leagues, default=0) + 1
     leagues[league_id] = {
         "Name": name,
-        "Skill Level": skill,
+        "Skill Level": level,
         "Entry Fee": fee,
-        "Players": ";".join(str(member_id) for member_id in players),
+        "Players": ";".join(str(number) for number in players),
         "Status": "Active"
     }
 
-    dictionary_to_csv("league data.csv", leagues, csv_headers("league data.csv"))
-    dictionary_to_csv("membership data.csv", members , csv_headers("membership data.csv"))
-    print("\nLeague ", name, "Registered as ID", league_id)
+    # Confirms the league was created and shows its fixtures (view_fixtures() rebuilds the same schedule from the saved players).
+    fixtures = make_fixtures(players)
+    print("\nLeague", name, "created with ID", league_id, "and", len(fixtures), "rounds of fixtures.")
+    show_fixtures(name, fixtures, members)
+    return True
+
+
+# Menu option: loads the data files, runs the league setup, and saves both files if a league was created.
+def add_league():
+    members = csv_to_dictionary("membership data.csv")
+    leagues = csv_to_dictionary("league data.csv")
+    # Stops if either file couldn't be read, since csv_to_dictionary() has already printed the reason.
+    if members is None or leagues is None:
+        print("The data files could not be read, so no league was created.")
+        return
+    # Saves the changed league and member data only when the user completed the setup.
+    if create_league(members, leagues):
+        dictionary_to_csv("league data.csv", leagues, csv_headers("league data.csv"))
+        dictionary_to_csv("membership data.csv", members, csv_headers("membership data.csv"))
+        print("League and membership data saved.")
+
+
+# Menu option: shows a league's match timetable, rebuilt from the players saved for it.
+def view_fixtures():
+    leagues = csv_to_dictionary("league data.csv")
+    members = csv_to_dictionary("membership data.csv")
+    # Stops if either file couldn't be read, since csv_to_dictionary() has already printed the reason.
+    if members is None or leagues is None:
+        print("The data files could not be read.")
+        return
+    # Stops if there are no leagues to show.
+    if not leagues:
+        print("No leagues available")
+        return
+
+    # Lists the leagues so the user can see which IDs to choose from.
+    print("\nLeagues")
+    for league_id in leagues:
+        print(league_id, "-", leagues[league_id]["Name"], "(" + leagues[league_id]["Status"] + ")")
+
+    # Asks which league to show, repeating until the ID exists.
+    league_id = input_with_options("Select League ID: ", list(leagues.keys()), "Please enter an ID from the list above")
+
+    # Turns the saved text "1;5;10;11" back into the list [1, 5, 10, 11].
+    players = [int(player) for player in leagues[league_id]["Players"].split(";")]
+
+    # Rebuilds the timetable and prints it using the players' names.
+    show_fixtures(leagues[league_id]["Name"], make_fixtures(players), members)
+
 
 # Running the league
 def run_tournament():
@@ -323,61 +580,6 @@ def valdiate_scores():
 
         
 
-# Round Robin 
-def round_robin():
-    leagues = csv_to_dictionary("league data.csv")    # Loads data from the league
-
-    # Checks if there are any leagues 
-    if not leagues:
-        print("No leagues available")
-        return
-
-    # Selects the league
-    available_leagues = list(leagues.keys())
-    league_id = input_with_options("Select League ID: ", available_leagues)
-    
-    # Gets the players from the league that we selected 
-    selected_league = leagues[league_id]
-    players_ids = selected_league["Players"]   # Gets ids in a string 
-    players = players_ids.split(";")    # Converts string into list
-
-    # Changes the IDs into integers
-    for i in range(len(players)):
-        players[i] = int(players[i])
-        
-    # Add a BYE if the number of players is odd
-    if len(players) % 2 != 0:
-        players.append(None)
-
-    # Gets the number of rounds
-    number_of_rounds = len(players) - 1
-    # Gets the number of pairs per round
-    pairs_per_round = len(players) // 2
-
-    # Generates each round
-    for round_number in range(1, number_of_rounds + 1):
-        print("\nRound", round_number)
-    
-        # Generates pairs of players for the matches
-        for i in range(pairs_per_round):
-            player_1 = players[i]
-            player_2 = players[-1 - i]   # We use -1 so it grabs the last player in the list
-
-            if player_1 is None:
-                print(player_2, "has a BYE week")
-            elif player_2 is None:
-                print(player_1, "has a BYE week")
-            else:
-                print(player_1, "vs", player_2)
-        
-        # pop() removes the last player from the list and returns their ID
-        # We store this ID in a variable so we can use it in the next step
-        last_player = players.pop()
-
-        # insert() places the last player at index 1 (second position)
-        # This moves the remaining players one position to the right, keeping the first player fixed and creating new matches for the next round
-        players.insert(1, last_player)
-
 # Final Round
 
 # Analysis
@@ -399,7 +601,7 @@ menu("MAIN MENU", {
         "Add League": add_league},
     "Tournament": {
         "Run Tournament": run_tournament,
-        "Round Robin": round_robin},
+        "View Fixtures": view_fixtures},
     "Historic Data": {
         "See Histories": view_histories}},
     top_level=True)
