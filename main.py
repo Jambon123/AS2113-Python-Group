@@ -806,7 +806,7 @@ def league_table(players, tournaments, league_id):
         i = i + 1  # Move to the next player
 
     print("---------------------------------------------------------------------------")
-    
+    print("If League not finished, run tournament again")
     return ranking, table
 
 # Final Round
@@ -869,9 +869,95 @@ def final_round(league_id, leagues, members, ranking, table):
     print("\nLeague finished")
 
 # Analysis
-def view_histories():
-    histories = csv_to_dictionary("historic data.csv") 
-    print("Histories")
+def view_expired():
+    # List all inactive leagues, which should contain histories
+    leagues = csv_to_dictionary("league data.csv")
+    found = False
+    for league_id, league in leagues.items():
+        if league["Status"] == "Finished":
+            print(f"League ID: {league_id} - League Name: {league['Name']}")
+            found = True
+    if not found:
+        print("No inactive leagues found. Run a league to see histories")
+
+def view_history_specific():
+    # Allow a user to explore the history of a given league
+    leagues = csv_to_dictionary("league data.csv")
+    tournaments = csv_to_dictionary("tournament data.csv")
+
+    # Finished contains league data on leagues which are no longer active, which are the only ones with histories
+    finished = {}
+    for league_id in leagues:
+        if leagues[league_id]["Status"] == "Finished":
+            finished[leagues[league_id]["Name"]] = league_id
+    league_name = select("Select a league", list(finished.keys()))
+    if league_name is None:
+        return
+    league_id = finished[league_name]
+
+    # Piggyback final round for its league tournament data
+    final = csv_to_dictionary("final_league_" + str(league_id) + ".csv")
+    names = {}
+    for position in final:
+        names[final[position]["Player ID"]] = final[position]["Name"]
+
+    # This league's matches, and how many rounds it had
+    matches = []
+    options = {"Full table": 0}
+    for match_id in tournaments:
+        if tournaments[match_id]["League ID"] == str(league_id):
+            matches.append(tournaments[match_id])
+            options["Round " + tournaments[match_id]["Round"]] = int(tournaments[match_id]["Round"])
+
+    # Allow a user to view either the full tournament, or a given tournament
+    while True:
+        choice = select(league_name, list(options.keys()), "Back")
+        if choice is None:
+            return
+        round_number = options[choice]
+
+        # Print Tables, either for round or full tournament
+        if round_number == 0:
+            title = "Full table"
+            ranking = list(final.keys())
+            table = final
+        else:
+            title = "Table after " + choice
+            print("\n" + choice + " results")
+            table = {}
+            for player in names:
+                table[player] = {"Name": names[player], "Wins": 0, "Draws": 0, "Losses": 0, "Scored": 0, "Conceded": 0, "Difference": 0, "Points": 0}
+            for match in matches:
+                if int(match["Round"]) <= round_number:
+                    score_1 = int(match["Score 1"])
+                    score_2 = int(match["Score 2"])
+                    if int(match["Round"]) == round_number:
+                        print(names[match["Player 1"]], score_1, "-", score_2, names[match["Player 2"]])
+                    for player, scored, conceded in [(match["Player 1"], score_1, score_2), (match["Player 2"], score_2, score_1)]:
+                        table[player]["Scored"] += scored
+                        table[player]["Conceded"] += conceded
+                        table[player]["Difference"] += scored - conceded
+                        if scored > conceded:
+                            table[player]["Wins"] += 1
+                            table[player]["Points"] += 2
+                        elif scored == conceded:
+                            table[player]["Draws"] += 1
+                            table[player]["Points"] += 1
+                        else:
+                            table[player]["Losses"] += 1
+            standings = []
+            for player in names:
+                standings.append((table[player]["Points"], table[player]["Difference"], player))
+            standings.sort(reverse=True)
+            ranking = [row[2] for row in standings]
+
+        # Give table as tournament eventually would output, again
+        print("\n" + title)
+        print("Pos", "Name", "W", "D", "L", "Scored", "Conceded", "Diff", "Pts", sep="\t")
+        for position in range(len(ranking)):
+            row = table[ranking[position]]
+            print(position + 1, row["Name"], row["Wins"], row["Draws"], row["Losses"], row["Scored"], row["Conceded"], row["Difference"], row["Points"], sep="\t")
+        print("---------------------------------------------------------------------------")
 
 # Run Tree 
 # This is the main flow controller, it runs like a tree from MAIN MENU down branches, until a user selects a leaf which calls a function
@@ -889,5 +975,6 @@ menu("MAIN MENU", {
         "Run Tournament": run_tournament,
         "View Fixtures": view_fixtures},
     "Historic Data": {
-        "See Histories": view_histories}},
+        "List Complete Leagues": view_expired,
+        "View History": view_history_specific}},
     top_level=True)
