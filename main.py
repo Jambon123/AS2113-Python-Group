@@ -533,9 +533,10 @@ def run_tournament():
             print(league_id, "-", leagues[league_id]["Name"])
 
     while valid_league == False:
-        league_id = int(input("\nEnter a league ID: "))
-
-        if league_id not in leagues:
+        league_id = int(input("\nEnter a league ID (0 to cancel): "))
+        if league_id == 0:
+            return
+        elif league_id not in leagues:
             print("\nLeague ID doesnt exist")
         elif leagues[league_id]["Status"] != "Active":         # If the league ID exists but the league is not active
             print("\nThis league is not active")
@@ -618,8 +619,12 @@ def run_tournament():
     headers = csv_headers("tournament data.csv")
     # Save the results into the csv
     dictionary_to_csv("tournament data.csv", tournaments, headers)
-    # Table after completing the round
-    league_table(players, tournaments, league_id)
+    # Getting ranking and stats after rounds
+    ranking, table = league_table(players, tournaments, league_id)
+
+    # Check if it is the last round
+    if round_number == len(fixtures):
+        final_round(league_id, leagues, members, ranking, table)
 
 # Validation of scores
 def validate_scores():
@@ -806,8 +811,8 @@ def league_table(players, tournaments, league_id):
 
 # Final Round
 def final_round(league_id, leagues, members, ranking, table):
-    league = leagues[league_id]       # Get the league we want
-    if league["Status"] != "Active":          # Prevents double price
+    league = leagues[league_id]            # Get the league we want
+    if league["Status"] != "Active":          # Prevents double prize
         return
    
     # Calculate prize 
@@ -817,6 +822,51 @@ def final_round(league_id, leagues, members, ranking, table):
     first = round(pot * 0.50, 2)
     second = round(pot * 0.35, 2)
     third = round(pot - first - second, 2)
+    results = {}           # Store results
+    position = 1         # Start with winner
+
+    # Go through all the players in ranking order
+    for player_id in ranking:
+        member = members[player_id]            # Gets the players info
+        # Giving prizes
+        if position == 1:
+            prize = first
+        elif position == 2:
+            prize = second
+        elif position == 3:
+            prize = third
+        else:
+            prize = 0
+            
+        # Add the prize to players credits
+        member["Credit"] = round(float(member["Credit"]) + prize, 2)
+        # Players can join other leagues now
+        member["League"] = "No"
+        # Copy players stats
+        row = table[player_id].copy()
+        # Add players info and prizes
+        row["Player ID"] = player_id
+        row["Name"] = member["First Name"] + " " + member["Surname"]
+        row["Prize"] = prize
+        # Store results with players position
+        results[position] = row
+        position = position + 1            #Next position
+        
+    # Create different CSV files for each league
+    filename = "final_league_" + str(league_id) + ".csv"
+    # Column names for the final league table
+    headers = ["Position", "Player ID", "Name", "Wins", "Draws", "Losses",
+               "Scored", "Conceded", "Difference", "Points", "Prize"]
+
+    # Save the final league table
+    dictionary_to_csv(filename, results, headers)
+    
+    # Change league status
+    league["Status"] = "Finished"
+    # Save updated membership and league data
+    dictionary_to_csv("membership data.csv", members, csv_headers("membership data.csv"))
+    dictionary_to_csv("league data.csv", leagues, csv_headers("league data.csv"))
+    print("\nLeague finished")
 
 # Analysis
 def view_histories():
