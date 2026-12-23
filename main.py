@@ -564,13 +564,26 @@ def run_tournament():
     while i < len(current_round):              # Continue until all matches are displayed
         player_1 = current_round[i][0]         
         player_2 = current_round[i][1]     
-
         # Name of each player using ID
         name_1 = members[player_1]["First Name"] + " " + members[player_1]["Surname"]
         name_2 = members[player_2]["First Name"] + " " + members[player_2]["Surname"]
-
         print(name_1, "vs", name_2)      # Showing the matches
 
+        # Ask for both scores and check if they are valid
+        score_1, score_2 = validate_scores()
+
+        # We create a match ID so we can save the info by using max() and adding 1 at the end 
+        match_id = max(tournaments, default = 0) + 1
+
+        # Store the match information using its unique ID
+        tournaments[match_id] = {
+        "League ID": league_id,
+        "Round": round_number,
+        "Player 1": player_1,
+        "Player 2": player_2,
+        "Score 1": score_1, 
+        "Score 2": score_2}
+        
         i = i + 1                       # Move to the next match
 
 
