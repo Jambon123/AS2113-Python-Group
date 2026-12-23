@@ -579,6 +579,8 @@ def run_tournament():
     # Check if the league has finished
     if round_number > len(fixtures):
         print("\nAll rounds have been completed")
+        print()
+        league_table(players, tournaments, league_id)      # Show Final league table 
         return
 
     current_round = fixtures[round_number - 1]     # Get the matches from the selected round
@@ -726,10 +728,79 @@ def league_table(players, tournaments, league_id):
         table[player_id]["Difference"] = scored - conceded
 
         i = i + 1  # Move to the next player
+        
+    # Create a list, sort the league table
+    ranking = list(table.keys())
+    
+    # Sort players, league points
+    swapped = True
 
-    # Showing stats of each player
-    for player_id in table:
-        print(player_id, table[player_id])
+    while swapped == True:
+        swapped = False  # We assume that the players need no change
+        i = 0
+
+        # Compare
+        while i < len(ranking) - 1:
+            player_1 = ranking[i]       # Current player
+            player_2 = ranking[i + 1]   # Next player
+
+            # Check if the second player has more points
+            if table[player_1]["Points"] < table[player_2]["Points"]:
+                # Exchange their positions
+                ranking[i] = player_2
+                ranking[i + 1] = player_1
+                swapped = True  # Another comparison round is needed
+            # Same points
+            elif table[player_1]["Points"] == table[player_2]["Points"]:
+                # Highest difference
+                if table[player_1]["Difference"] < table[player_2]["Difference"]:
+                    ranking[i] = player_2
+                    ranking[i + 1] = player_1
+                    swapped = True
+            # Check if both players have the same point difference
+            elif table[player_1]["Difference"] == table[player_2]["Difference"]:
+                # Who scored more points
+                if table[player_1]["Scored"] < table[player_2]["Scored"]:
+                    ranking[i] = player_2
+                    ranking[i + 1] = player_1
+                    swapped = True
+                    
+           i = i + 1  # Move to next
+        
+    #Creating the Final table
+    # Load membership data
+    members = csv_to_dictionary("membership data.csv")
+
+    # Display the league table title
+    print("\n")
+    print("\n")
+    print("                       LEAGUE TABLE")
+    print("\n")
+    print("Pos\tPlayer\t\tW\tD\tL\tPF\tPA\tDiff\tPts")
+    print("---------------------------------------------------------------------------")
+
+    i = 0  
+    
+    # Display each player according to their ranking
+    while i < len(ranking):
+        player_id = ranking[i]  
+        position = i + 1      
+     
+        name = members[player_id]["First Name"] + " " + members[player_id]["Surname"]     # Full name gets 
+        # Get players stats
+        wins = table[player_id]["Wins"]
+        draws = table[player_id]["Draws"]
+        losses = table[player_id]["Losses"]
+        scored = table[player_id]["Scored"]
+        conceded = table[player_id]["Conceded"]
+        difference = table[player_id]["Difference"]
+        points = table[player_id]["Points"]
+
+        # Table info 
+        print(position, name, wins, draws, losses, scored, conceded, difference, points, sep="\t")
+        i = i + 1  # Move to the next player
+
+    print("---------------------------------------------------------------------------")
 
 
 # Final Round
