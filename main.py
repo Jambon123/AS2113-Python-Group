@@ -533,14 +533,14 @@ def run_tournament():
             print(league_id, "-", leagues[league_id]["Name"])
 
     while valid_league == False:
-        league_id = int(input("Enter a league ID: "))
+        league_id = int(input("\nEnter a league ID: "))
 
         if league_id not in leagues:
-            print("League ID doesnt exist")
+            print("\nLeague ID doesnt exist")
         elif leagues[league_id]["Status"] != "Active":         # If the league ID exists but the league is not active
-            print("This league is not active")
+            print("\nThis league is not active")
         else:
-            print("League selected")
+            print("\n League selected")
             valid_league = True      
     # Grabs players from the league that got selected
     selected_league = leagues[league_id]        # Get the league selected by the user
@@ -578,12 +578,12 @@ def run_tournament():
 
     # Check if the league has finished
     if round_number > len(fixtures):
-        print("All rounds have been completed")
+        print("\nAll rounds have been completed")
         return
 
     current_round = fixtures[round_number - 1]     # Get the matches from the selected round
 
-    print("Round", round_number)
+    print("\nRound", round_number)
     
     # Shows matches of the current round
     i = 0                                    
@@ -593,7 +593,8 @@ def run_tournament():
         # Name of each player using ID
         name_1 = members[player_1]["First Name"] + " " + members[player_1]["Surname"]
         name_2 = members[player_2]["First Name"] + " " + members[player_2]["Surname"]
-        print(name_1, "vs", name_2)      # Showing the matches
+        print()
+        print("    " name_1, "vs", name_2)      # Showing the matches
 
         # Ask for both scores and check if they are valid
         score_1, score_2 = validate_scores()
@@ -623,37 +624,37 @@ def run_tournament():
 def validate_scores():
     valid_score = False  #Starts at False because we haven't checked it 
     # info for the inputs 
-    print("Please enter whole number from 0 and 30. ")
+    print("\nPlease enter whole number from 0 and 30. ")
     
     # Entering scores
     while valid_score == False:
-        score_1 = int(input("Enter score of Player 1: "))
+        score_1 = int(input("\nEnter score of Player 1: "))
         score_2 = int(input("Enter score of Player 2: "))
 
         # Validation of the scores
         if score_1 < 0 or score_2 < 0:
-            print("Please enter a valid score")
+            print("\nPlease enter a valid score")
         elif score_1 > 30 or score_2 > 30:
-            print("Scores cant be over 30")
+            print("\nScores cant be over 30")
         elif score_1 == 30 and score_2 == 30:
-            print("The game ended in a tie")
+            print("\nThe game ended in a tie")
             valid_score = True
         elif score_1 == 21 and score_2 <= 19:         # normal win 21 vs 19 (or less)
-            print("Player 1 won")
+            print("\nPlayer 1 won")
             valid_score = True
         elif score_1 <= 19 and score_2 == 21:         # normal win 19 (or less) vs 21
-            print("Player 2 won")
+            print("\nPlayer 2 won")
             valid_score = True
         elif score_1 > 21 and score_1 - score_2 == 2:        # Checks if player 1 won in overtime
-            print("Player 1 won")
+            print("\nPlayer 1 won")
             valid_score = True
         elif score_2 > 21 and score_2 - score_1 == 2:        # Checks if player 2 won in overtime
-            print("Player 2 won")
+            print("\nPlayer 2 won")
             valid_score = True
         else:
-            print("This scores are not valid, please try again ")
+            print("\nThis scores are not valid, please try again ")
     return score_1, score_2                                #Returns the scores after they are valid
-
+    
 # League table 
 def league_table(players, tournaments, league_id):        
     table = {}           # Place to store players stats
