@@ -805,6 +805,18 @@ def league_table(players, tournaments, league_id):
     return ranking, table
 
 # Final Round
+def final_round(league_id, leagues, members, ranking, table):
+    league = leagues[league_id]       # Get the league we want
+    if league["Status"] != "Active":          # Prevents double price
+        return
+   
+    # Calculate prize 
+    fee = float(league["Entry Fee"])
+    pot = round(fee * len(ranking), 2)
+    # Calculate for first, second and third place 
+    first = round(pot * 0.50, 2)
+    second = round(pot * 0.35, 2)
+    third = round(pot - first - second, 2)
 
 # Analysis
 def view_histories():
