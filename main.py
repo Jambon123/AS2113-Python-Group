@@ -593,7 +593,6 @@ def run_tournament():
         # Name of each player using ID
         name_1 = members[player_1]["First Name"] + " " + members[player_1]["Surname"]
         name_2 = members[player_2]["First Name"] + " " + members[player_2]["Surname"]
-        print()
         print("    " , name_1, "vs", name_2)      # Showing the matches
 
         # Ask for both scores and check if they are valid
