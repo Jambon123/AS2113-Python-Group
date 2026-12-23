@@ -136,7 +136,7 @@ def edit_member():
     # Permutates a member, asking for a single field to edit and allowing a clean input
     members = csv_to_dictionary("membership data.csv")
     member_id = input_with_options("Select member to edit: ", list(members.keys()))
-    field = select("Edit Field", ["First Name", "Surname", "Skill Level", "Credit"])
+    field = select("Edit Field, None to exit:", ["First Name", "Surname", "Skill Level", "Credit"])
     match field:
         case("First Name"): members[member_id]["First Name"] = input("Input new first name: ")
         case("Surname"): members[member_id]["Surname"] = input("Input new surname: ")
