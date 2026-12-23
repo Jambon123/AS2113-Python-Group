@@ -758,14 +758,14 @@ def league_table(players, tournaments, league_id):
                     ranking[i + 1] = player_1
                     swapped = True
             # Check if both players have the same point difference
-            elif table[player_1]["Difference"] == table[player_2]["Difference"]:
-                # Who scored more points
-                if table[player_1]["Scored"] < table[player_2]["Scored"]:
-                    ranking[i] = player_2
-                    ranking[i + 1] = player_1
-                    swapped = True
+                elif table[player_1]["Difference"] == table[player_2]["Difference"]:
+                    # Who scored more points
+                    if table[player_1]["Scored"] < table[player_2]["Scored"]:
+                        ranking[i] = player_2
+                        ranking[i + 1] = player_1
+                        swapped = True
                     
-           i = i + 1  # Move to next
+            i = i + 1  # Move to next
         
     #Creating the Final table
     # Load membership data
@@ -801,7 +801,8 @@ def league_table(players, tournaments, league_id):
         i = i + 1  # Move to the next player
 
     print("---------------------------------------------------------------------------")
-
+    
+    return ranking, table
 
 # Final Round
 
